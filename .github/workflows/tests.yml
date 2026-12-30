@@ -1,0 +1,37 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12", "3.13", "3.14"]
+        mistune: ["mistune"]
+        include:
+          - python: "3.11"
+            mistune: "mistune==3.2.1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: >
+          uv run --no-project --python ${{ matrix.python }} --with "${{ matrix.mistune }}"
+          --with . --with "markdown>=3.11.5" --with "pytest>=8" pytest
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      # --no-project, as the integration group needs a local checkout of mistune-toc
+      - run: uv run --no-project --with ruff ruff check .
+      - run: uv run --no-project --with ruff ruff format --check .
+      - run: uv run --no-project --with . --with mypy mypy
